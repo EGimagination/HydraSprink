@@ -2,7 +2,234 @@
 
 **Smart sprinkler controller for any ESP32 board, up to 32 zones, with a self-hosted web UI, weather integration, OLED display support, and OTA firmware updates.**
 
-No cloud. No app. No subscription. Just connect to the device's IP in any browser.
+No cloud. No app store. No subscription. Just connect to the device's address in any browser.
+
+<p>
+  <img src="docs/zones.png" width="200" alt="Zones tab with groups, a running zone and what is up next">
+  <img src="docs/schedules.png" width="200" alt="Schedules tab with an on/off switch, Edit and Delete on each schedule">
+  <img src="docs/outputs.png" width="200" alt="Outputs tab with the board layout and a map of usable pins">
+  <img src="docs/settings.png" width="200" alt="Settings tab as a list of collapsible sections">
+</p>
+
+<details>
+<summary>On a computer</summary>
+<img src="HydraSprink_Screenshot.png" width="800" alt="Zones tab on a wide screen">
+</details>
+
+**Contents:** [What's new](#whats-new-in-v090) · [Setup](#setup) · [Set up the extras](#set-up-the-extras) · [Wiring](#wiring) · [Updating](#updating) · [Troubleshooting](#troubleshooting) · [Features](#features) · [Boards](#boards) · [Reference](#settings-reference) · [Security](#security-and-why-the-browser-says-not-secure)
+
+---
+
+## What's New in v0.9.0
+
+- **Any ESP32 board, up to 32 zones** on pins, I²C expanders or shift registers, picked from a pin map
+- **Groups** that run zones one after another or all together
+- **Schedules you can edit** and switch off, for a zone or a group
+- **Protection:** a limit on zones running at once, and a longest-run failsafe
+- **Master valve or pump, cycle and soak, seasonal adjustment**
+- **Rain sensor and push buttons** wired straight to the board
+- **Home Assistant and MQTT**, a PIN, backup and restore, and a home-screen app
+- **Reliability fixes**, including one-day-a-week schedules that only ran once. See [Version History](#version-history)
+
+> v0.9.0 compiles for all six supported chips and has been tested in simulation. Not every board layout has been tried on the real board, so use **Test** on each zone before connecting valves.
+
+---
+
+## Setup
+
+### 1. What you need
+
+| Part | Details |
+|---|---|
+| ESP32 board | ESP32, S2, S3, C3, C5 or C6. The H2 has no Wi-Fi, so it won't work |
+| Relays | Any relay module, or a board with relays built in ([supported layouts](#boards)) |
+| Valve power | Usually a 24 VAC irrigation transformer |
+| Board power | 5 V over USB, or whatever your relay board takes |
+| Optional | SSD1306 OLED, I²C expander, rain sensor, push buttons |
+
+### 2. Install the software
+
+1. Install the [Arduino IDE](https://www.arduino.cc/en/software).
+2. Under **Preferences → Additional boards manager URLs**, add:
+   ```
+   https://espressif.github.io/arduino-esp32/package_esp32_index.json
+   ```
+3. In **Boards Manager**, install **esp32 by Espressif Systems**. Use version 3.3 or later for a C5 or C6.
+4. In **Library Manager**, install these. If it offers to install dependencies, choose **Install All**.
+
+| Library | Author |
+|---|---|
+| ArduinoJson | Benoit Blanchon (v6 or v7) |
+| Adafruit SSD1306 | Adafruit |
+| Adafruit GFX Library | Adafruit |
+| PubSubClient | Nick O'Leary (or set `USE_MQTT` to 0 in `HydraSprink.ino`) |
+
+### 3. Flash the board
+
+Leave the valves disconnected for now.
+
+1. Download this repository. The folder must be named exactly `HydraSprink`, so if GitHub's download is called something like `HydraSprink-main`, rename it. Keep all the files together.
+2. Open `HydraSprink.ino`.
+3. Pick your chip under **Tools → Board**, and its port under **Tools → Port**.
+4. **C3, C5 and C6 only:** set **Tools → Partition Scheme → Minimal SPIFFS (1.9MB APP with OTA)**. The default is too small for this build on those chips.
+5. Click **Upload**.
+
+### 4. Join your Wi-Fi
+
+1. On your phone, connect to the Wi-Fi network **`HydraSprink_AP`**. If the phone warns there is no internet, stay connected.
+2. Open `http://192.168.4.1`.
+3. Go to **Settings → Wi-Fi and name**, enter your Wi-Fi details, and tap **Save & Reboot**.
+4. Rejoin your normal Wi-Fi and open **`http://hydrasprink.local`**. If that doesn't load, use the IP address shown on the OLED, in the Serial Monitor (115200 baud), or in your router's device list.
+
+If you run more than one controller, give each its own device name on the same screen.
+
+### 5. Pick your board
+
+1. Open **Outputs** and choose your **Board layout**. The zones and pins fill in for you.
+2. No match? Choose **Blank** and tap free pins to add zones.
+3. Tap **Save & Reboot**.
+4. Tap **Test** on each zone. The matching relay should click on for about two seconds.
+5. If a relay is on when it should be off, flip that zone between **ON = LOW** and **ON = HIGH**.
+
+A classic ESP32 starts on the original wiring (GPIO 16–19, active-low). Every other chip drives nothing until you save a layout.
+
+### 6. First settings
+
+1. **Settings → Timezone:** pick yours. Schedules use it, and it handles daylight saving.
+2. **Settings → Weather:** add a free [OpenWeatherMap](https://openweathermap.org) key and your city, so schedules skip when it rains.
+3. **Settings → Limits and failsafe:** set how many zones your transformer can power at once.
+4. **Zones:** tap a zone's name to rename it.
+5. **Schedules:** add your first one.
+
+Then power everything off, [wire up the valves](#wiring), and run each zone for a minute while you watch it.
+
+---
+
+## Set Up the Extras
+
+**Groups.** On **Zones**, tap **New group**, name it, pick its zones and choose **One after another** or **All together**. Groups then appear in the schedule form as well.
+
+**Cycle and soak.** On a zone, tap **Options** and set, for example, 5 minutes of water and 20 of soak. It applies to schedules, groups and Run All, not to runs you start on a single zone.
+
+**Seasonal adjustment.** At the bottom of **Schedules**, set one percentage for the year or one for each month. At 0% schedules pause for that month.
+
+**Master valve or pump.** In **Outputs → Master valve or pump**, choose the output that feeds it and, if needed, its delays. That output stops being a zone and switches on whenever a zone runs.
+
+**Rain sensor and buttons.** [Wire the contact](#rain-sensor-or-button), then in **Outputs → Rain sensor and buttons** tap **Add input** and pick its pin and what it does. Most rain sensors open when wet, which is the default.
+
+**Home Assistant.**
+
+1. In Home Assistant, set up the MQTT integration with a broker, such as the Mosquitto add-on.
+2. In HydraSprink, open **Settings → Home Assistant and MQTT**, tick **Connect to an MQTT broker**, and enter the broker's address, user and password.
+3. A **HydraSprink** device appears in Home Assistant with a switch for each zone and a button for each group.
+
+A zone switched on from Home Assistant runs until you switch it off or it reaches the longest run.
+
+**PIN.** Set one in **Settings → PIN**. Each phone or computer is asked once.
+
+**Phone app.** On an iPhone, open the page in Safari and tap **Share → Add to Home Screen**. On Android, use **Add to Home screen** in Chrome's menu.
+
+**Backup.** **Settings → Backup and restore** saves everything except passwords, the PIN and the weather key. Do it once setup is finished.
+
+---
+
+## Wiring
+
+> Disconnect power before wiring. These diagrams are for low-voltage irrigation valves (24 VAC). For a mains-powered pump, have the relay switch a pump start relay or contactor rated for the motor, and get an electrician if you're not qualified.
+
+### Relays and valves
+
+Pins shown are the classic ESP32 layout. Yours are listed in the **Outputs** tab.
+
+```
+ESP32              Relay module            24 VAC transformer
+─────              ────────────            ──────────────────
+5V (VIN)   →       VCC
+GND        →       GND
+GPIO 16    →       IN1
+GPIO 17    →       IN2
+                   COM1, COM2 ...   ←      one side of the 24 VAC
+                   NO1   →  valve 1  →     other side (valve common)
+                   NO2   →  valve 2  →     other side (valve common)
+```
+
+Use the **NO** (normally open) terminal, so valves stay shut when the controller is off.
+
+### Rain sensor or button
+
+```
+GPIO (from the Outputs tab)   ───  contact  ───   GND
+```
+
+The pull-up is built in, so no resistor is needed. Connect a **dry contact only**. If a rain sensor is already wired into the valves' 24 V circuit, disconnect it from there first, or it will damage the ESP32.
+
+### I²C expander
+
+```
+ESP32              MCP23017 / PCF8574 / TCA9554
+─────              ────────────────────────────
+3.3V       →       VCC   (and RESET on an MCP23017)
+GND        →       GND   (and A0, A1, A2 for address 0x20)
+SDA pin    →       SDA
+SCL pin    →       SCL
+```
+
+SDA and SCL are set in **Outputs → Expanders and I²C**, where **Scan I²C** shows what is answering. Give each expander its own address. If yours has no pull-up resistors, add 4.7 kΩ from SDA and SCL to 3.3V.
+
+### 74HC595
+
+Set its data, clock and latch pins in the same place. Setting the optional **enable** pin as well, with a 10 kΩ resistor from OE to 3.3V, keeps relays off while the board starts.
+
+### OLED
+
+```
+ESP32           SSD1306   (pins shown for a classic ESP32)
+─────           ───────
+3.3V     →      VCC
+GND      →      GND
+GPIO 21  →      SDA
+GPIO 22  →      SCL
+```
+
+Turn it on in **Settings → OLED display**, which also shows the pins in use on your board.
+
+---
+
+## Updating
+
+### Over Wi-Fi
+
+1. In the Arduino IDE, choose **Sketch → Export Compiled Binary**.
+2. In the `build` folder, find **`HydraSprink.ino.bin`**. Not the ones ending in `bootloader.bin`, `partitions.bin` or `merged.bin`.
+3. Upload it in the **Firmware** tab. All zones stop during the update.
+
+### From v0.7.0
+
+- Wi-Fi, zone names and schedules carry over, and zones stay on GPIO 16–19.
+- **Manual ON now stops after 180 minutes.** Change that in **Settings → Limits and failsafe**.
+- If you had edited `ZONE_PINS` or `ACTIVE_LOW` in the sketch, set the same pins once in the **Outputs** tab.
+- Changing the partition scheme needs one flash over USB. Your settings survive.
+
+---
+
+## Troubleshooting
+
+| Problem | Try this |
+|---|---|
+| `PubSubClient.h: No such file` | Install the PubSubClient library, or set `USE_MQTT` to 0 |
+| "Sketch too big" or "exceeds available space" | Set the partition scheme to Minimal SPIFFS ([step 3](#3-flash-the-board)) |
+| Serial Monitor is empty on an S3, C3, C5 or C6 | Set **Tools → USB CDC On Boot → Enabled** and flash again |
+| `hydrasprink.local` won't load | Use the IP address. Some networks and older Android phones don't support `.local` names |
+| The page won't open, but `HydraSprink_AP` is visible | It couldn't reach your Wi-Fi. Join that network and check the details. It also retries by itself every minute |
+| Relay is on when the zone is off | Flip **ON = LOW / HIGH** for that zone in **Outputs** |
+| "Is not answering" on a zone | The expander isn't responding. Check its power, SDA/SCL and address with **Scan I²C** |
+| A pin isn't in the list | It isn't safe to use as an output. The note under the pin map says why |
+| A schedule didn't run | Check that it is switched on, the clock in **Settings → Timezone**, **Rain skip** in **Weather**, and that this month isn't at 0%. The clock needs internet after a restart |
+| A zone says "Waiting its turn" | The zone limit is reached. It starts when another zone finishes |
+| Rain skip is always on | The rain sensor is disconnected, or set to the wrong contact type |
+| OLED stays blank | Try address `0x3D` in **Outputs → Expanders and I²C** |
+| Firmware upload fails | Use the plain `HydraSprink.ino.bin`, compiled for this chip |
+| Forgot the PIN | Connect USB, open the Serial Monitor at 115200 baud, and send `resetpin` with a line ending |
 
 ---
 
@@ -63,7 +290,7 @@ No cloud. No app. No subscription. Just connect to the device's IP in any browse
 - Configurable city and country code
 
 ### OLED Display
-- Optional — select display type in Settings; no reboot required to disable
+- Optional — select display type in Settings
 - **Mini 0.91"** — 128×32 SSD1306, 3 rotating idle screens (zones, weather, network/time)
 - **Standard 0.96"** — 128×64 SSD1306, 4 rotating idle screens (zones, weather, clock, schedules)
 - During active watering always shows zone status regardless of rotation
@@ -86,7 +313,7 @@ No cloud. No app. No subscription. Just connect to the device's IP in any browse
 ### Web UI
 - Served directly from the ESP32 — no internet connection required after initial setup
 - Tabs: Zones · Weather · Schedules · Outputs · Settings · Firmware
-- Mobile-friendly — tested on iPhone mini (375px); all tabs, inputs, and buttons sized for thumbs
+- Mobile-friendly — laid out for phones down to 375px wide; all tabs, inputs, and buttons sized for thumbs
 - No iOS auto-zoom bug (inputs correctly sized to prevent Safari from zooming on focus)
 - Schedule list switches to a card layout on small screens
 - Dark theme with monospace accents
@@ -101,27 +328,9 @@ No cloud. No app. No subscription. Just connect to the device's IP in any browse
 - Falls back to AP mode (`HydraSprink_AP`) if no credentials are stored or connection fails, and keeps retrying your Wi-Fi every minute
 - NTP time sync via `pool.ntp.org` and `time.nist.gov`
 
-### Security, and Why the Browser Says "Not Secure"
-The page is served over plain HTTP, and browsers label every HTTP page "not secure". That can't be fixed in firmware: HTTPS needs a certificate that phones trust, and those are only issued for public web addresses, not for `192.168.x.x` or `.local`. A self-signed certificate would swap the label for a full-page warning.
-
-What helps:
-- Set a PIN. It isn't encrypted on its way across your network, so don't reuse one
-- Add the page to your home screen. On an iPhone it then opens with no address bar
-- For a real padlock, put a reverse proxy with your own domain in front of it (Home Assistant, Caddy, Nginx Proxy Manager)
-
-Don't forward a port to it from the internet. Use Home Assistant or a VPN to reach it from outside.
-
 ---
 
-## Hardware
-
-| Component | Details |
-|---|---|
-| Microcontroller | ESP32, ESP32-S2, S3, C3, C5 or C6 (H2 has no Wi-Fi) |
-| Relays | Any module or board, active-low or active-high, set per zone |
-| Outputs | ESP32 pins, PCF8574 / PCF8575 / TCA9554 / MCP23017, or 74HC595 |
-| OLED (optional) | SSD1306 128×32 or 128×64, I²C |
-| Power | 5V via USB or regulated supply to the ESP32 |
+## Boards
 
 ### Board layouts included
 
@@ -147,57 +356,13 @@ For I²C boards the last list holds expander addresses instead. To ship boards a
 
 ---
 
-## Required Libraries
-
-Install via Arduino IDE → Library Manager:
-
-| Library | Author |
-|---|---|
-| ArduinoJson | Benoit Blanchon (v6 or v7) |
-| Adafruit SSD1306 | Adafruit |
-| Adafruit GFX Library | Adafruit |
-| PubSubClient | Nick O'Leary (or set `USE_MQTT` to 0) |
-
-Built-in ESP32 libraries used (no install needed): `WiFi`, `WebServer`, `HTTPClient`, `Preferences`, `Update`, `Wire`, `ESPmDNS`
-
----
-
-## Installation
-
-1. Clone or download this repository.
-2. Open `HydraSprink.ino` in the Arduino IDE. Keep all the `.h` files in the same folder.
-3. Install the required libraries listed above.
-4. Select your ESP32 board under **Tools → Board**.
-5. On a C3, C5 or C6, also set **Tools → Partition Scheme → Minimal SPIFFS (1.9MB APP with OTA)**. The default scheme is too small for this build on those chips. Changing it needs one flash over USB; your settings survive.
-6. Flash to the ESP32.
-7. Open the web UI, go to **Outputs**, pick your board and save.
-
-A classic ESP32 starts on the original wiring (GPIO 16–19, active-low). Every other chip drives nothing until you pick a board.
-
-### Upgrading from v0.7.0
-
-Wi-Fi, zone names and schedules carry over, and zones stay on GPIO 16–19. Manual ON now stops after 180 minutes; change that under **Settings → Limits and failsafe**. If you had edited `ZONE_PINS` or `ACTIVE_LOW` in the sketch, set the same pins once in the Outputs tab.
-
----
-
-## First Boot
-
-On first boot with no Wi-Fi credentials stored, the device starts in AP mode:
-
-- **SSID:** `HydraSprink_AP`
-- **IP:** `192.168.4.1`
-
-Connect to that network, open `http://192.168.4.1` in a browser, go to **Settings → Wi-Fi and name**, enter your Wi-Fi credentials, and tap **Save & Reboot**. The device will join your network and display its assigned IP on the OLED (if connected) and the Serial monitor.
-
----
-
 ## Settings Reference
 
 | Setting | Location | Triggers Reboot? |
 |---|---|---|
 | Wi-Fi and device name | Settings → Wi-Fi and name | Yes |
 | Weather key, city, country, units | Settings → Weather | No |
-| OLED Display Type | Settings → OLED Display | Yes |
+| OLED display type | Settings → OLED display | Yes |
 | Timezone | Settings → Timezone | No — applied immediately |
 | Board layout, pins, polarity | Outputs | Yes |
 | I²C pins, OLED address, master valve, inputs | Outputs | Yes |
@@ -207,40 +372,6 @@ Connect to that network, open `http://192.168.4.1` in a browser, go to **Setting
 | Seasonal adjustment | Schedules | No |
 | Cycle and soak | Zones → a zone's Options | No |
 | Groups | Zones | No |
-
----
-
-## OLED Wiring
-
-```
-ESP32           SSD1306   (pins shown for a classic ESP32)
-─────           ───────
-3.3V     →      VCC
-GND      →      GND
-GPIO 21  →      SDA
-GPIO 22  →      SCL
-```
-
-Other chips use other defaults; the Settings tab shows the pins in use. If the display stays blank, try address `0x3D` in the Outputs tab.
-
----
-
-## File Structure
-
-```
-HydraSprink/
-├── HydraSprink.ino   — Firmware (API handlers, scheduling, weather, OLED)
-├── boards.h          — Pin table for each chip, and board layouts
-├── outputs.h         — Output drivers, layout checks, saving to flash
-├── watering.h        — Run queue, groups, limits, master valve, cycle and soak, inputs
-├── mqttlink.h        — MQTT and Home Assistant
-├── auth.h            — PIN
-├── html.h            — Web UI. Edit this one
-├── html_gz.h         — Compressed copy that is sent to the browser
-└── tools/            — pack_html.py makes html_gz.h from html.h
-```
-
-After editing `html.h`, run `python3 tools/pack_html.py`. If you forget, the controller notices and sends your uncompressed page, which just makes the build bigger.
 
 ---
 
@@ -274,6 +405,38 @@ After editing `html.h`, run `python3 tools/pack_html.py`. If you forget, the con
 | `GET /api/backup`, `POST /api/restore` | Every setting except passwords, the PIN and the weather key |
 | `POST /api/login` | Trade the PIN for a sign-in cookie |
 | `POST /api/weather` | Refresh the weather now |
+
+---
+
+## File Structure
+
+```
+HydraSprink/
+├── HydraSprink.ino   — Firmware (API handlers, scheduling, weather, OLED)
+├── boards.h          — Pin table for each chip, and board layouts
+├── outputs.h         — Output drivers, layout checks, saving to flash
+├── watering.h        — Run queue, groups, limits, master valve, cycle and soak, inputs
+├── mqttlink.h        — MQTT and Home Assistant
+├── auth.h            — PIN
+├── html.h            — Web UI. Edit this one
+├── html_gz.h         — Compressed copy that is sent to the browser
+├── tools/            — pack_html.py makes html_gz.h from html.h
+└── docs/             — Screenshots
+```
+
+After editing `html.h`, run `python3 tools/pack_html.py`. If you forget, the controller notices and sends your uncompressed page, which just makes the build bigger.
+
+---
+
+## Security, and Why the Browser Says "Not Secure"
+The page is served over plain HTTP, and browsers label every HTTP page "not secure". That can't be fixed in firmware: HTTPS needs a certificate that phones trust, and those are only issued for public web addresses, not for `192.168.x.x` or `.local`. A self-signed certificate would swap the label for a full-page warning.
+
+What helps:
+- Set a PIN. It isn't encrypted on its way across your network, so don't reuse one
+- Add the page to your home screen. On an iPhone it then opens with no address bar
+- For a real padlock, put a reverse proxy with your own domain in front of it (Home Assistant, Caddy, Nginx Proxy Manager)
+
+Don't forward a port to it from the internet. Use Home Assistant or a VPN to reach it from outside.
 
 ---
 
