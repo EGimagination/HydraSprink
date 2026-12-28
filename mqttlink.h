@@ -10,10 +10,11 @@
      <id>/zone/3/set        ON, OFF, or a number of minutes
      <id>/group/1/set       ON, OFF, or a number of minutes for each zone
      <id>/stopall/set       anything
-     <id>/rain/state        ON while schedules are being skipped
+     <id>/rain/state        ON while rain is making schedules skip
 ****************************************************/
 #pragma once
 #include "watering.h"
+#include "weather.h"
 
 struct {
   bool     on    = false;
@@ -23,8 +24,6 @@ struct {
   String   user  = "";
   String   pass  = "";
 } mqttCfg;
-
-bool rainActive();             // in HydraSprink.ino
 
 void loadMqtt() {
   Preferences p; p.begin("mqtt", true);

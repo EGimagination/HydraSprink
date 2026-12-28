@@ -5,10 +5,10 @@
 No cloud. No app store. No subscription. Just connect to the device's address in any browser.
 
 <p>
-  <img src="docs/zones.png" width="200" alt="Zones tab with groups, a running zone and what is up next">
+  <img src="docs/zones.png" width="200" alt="Zones tab with the next watering, a Skip button and groups">
+  <img src="docs/weather.png" width="200" alt="Weather tab with current conditions, a joke and the forecast">
   <img src="docs/schedules.png" width="200" alt="Schedules tab with an on/off switch, Edit and Delete on each schedule">
   <img src="docs/outputs.png" width="200" alt="Outputs tab with the board layout and a map of usable pins">
-  <img src="docs/settings.png" width="200" alt="Settings tab as a list of collapsible sections">
 </p>
 
 <details>
@@ -16,11 +16,18 @@ No cloud. No app store. No subscription. Just connect to the device's address in
 <img src="HydraSprink_Screenshot.png" width="800" alt="Zones tab on a wide screen">
 </details>
 
-**Contents:** [What's new](#whats-new-in-v090) · [Setup](#setup) · [Set up the extras](#set-up-the-extras) · [Wiring](#wiring) · [Updating](#updating) · [Troubleshooting](#troubleshooting) · [Features](#features) · [Boards](#boards) · [Reference](#settings-reference) · [Security](#security-and-why-the-browser-says-not-secure)
+**Contents:** [What's new](#whats-new-in-v0100) · [Setup](#setup) · [Set up the extras](#set-up-the-extras) · [Wiring](#wiring) · [Updating](#updating) · [Troubleshooting](#troubleshooting) · [Features](#features) · [Boards](#boards) · [Reference](#settings-reference) · [Security](#security-and-why-the-browser-says-not-secure)
 
 ---
 
-## What's New in v0.9.0
+## What's New in v0.10.0
+
+- **Forecast rain skip:** schedules skip when rain is anywhere in the 5-day forecast. You can shorten the look-ahead or set a minimum chance
+- **Skip button** on the main page: one tap skips the next 24 hours
+- **5-day forecast** on the Weather page, with its own icons and a line of weather humor
+- **New icons** throughout
+
+### Added in v0.9.0
 
 - **Any ESP32 board, up to 32 zones** on pins, I²C expanders or shift registers, picked from a pin map
 - **Groups** that run zones one after another or all together
@@ -31,7 +38,7 @@ No cloud. No app store. No subscription. Just connect to the device's address in
 - **Home Assistant and MQTT**, a PIN, backup and restore, and a home-screen app
 - **Reliability fixes**, including one-day-a-week schedules that only ran once. See [Version History](#version-history)
 
-> v0.9.0 compiles for all six supported chips and has been tested in simulation. Not every board layout has been tried on the real board, so use **Test** on each zone before connecting valves.
+> v0.10.0 compiles for all six supported chips and has been tested in simulation. Not every board layout has been tried on the real board, so use **Test** on each zone before connecting valves.
 
 ---
 
@@ -96,7 +103,7 @@ A classic ESP32 starts on the original wiring (GPIO 16–19, active-low). Every 
 ### 6. First settings
 
 1. **Settings → Timezone:** pick yours. Schedules use it, and it handles daylight saving.
-2. **Settings → Weather:** add a free [OpenWeatherMap](https://openweathermap.org) key and your city, so schedules skip when it rains.
+2. **Settings → Weather:** add a free [OpenWeatherMap](https://openweathermap.org) key and your city, for the forecast and rain skip. A new key can take a couple of hours to start working.
 3. **Settings → Limits and failsafe:** set how many zones your transformer can power at once.
 4. **Zones:** tap a zone's name to rename it.
 5. **Schedules:** add your first one.
@@ -106,6 +113,10 @@ Then power everything off, [wire up the valves](#wiring), and run each zone for 
 ---
 
 ## Set Up the Extras
+
+**Rain skip.** On **Weather**, under **Rain Skip**, choose how far ahead to look and how likely rain has to be. The default is any chance of rain anywhere in the 5-day forecast. That saves the most water, but light rain five days out also stops watering today, so pick a shorter time or a higher chance in hot weather.
+
+**Skip by hand.** On **Zones**, tap **Skip** to skip every schedule for the next 24 hours. **+1 day** adds more, and **Resume** goes back to normal. Zones you start yourself still run.
 
 **Groups.** On **Zones**, tap **New group**, name it, pick its zones and choose **One after another** or **All together**. Groups then appear in the schedule form as well.
 
@@ -203,11 +214,17 @@ Turn it on in **Settings → OLED display**, which also shows the pins in use on
 2. In the `build` folder, find **`HydraSprink.ino.bin`**. Not the ones ending in `bootloader.bin`, `partitions.bin` or `merged.bin`.
 3. Upload it in the **Firmware** tab. All zones stop during the update.
 
+### From v0.9.0
+
+- Everything carries over.
+- **Schedules now also skip for rain in the forecast**, not only while it rains. Change that on the **Weather** page.
+
 ### From v0.7.0
 
 - Wi-Fi, zone names and schedules carry over, and zones stay on GPIO 16–19.
 - **Manual ON now stops after 180 minutes.** Change that in **Settings → Limits and failsafe**.
-- If you had edited `ZONE_PINS` or `ACTIVE_LOW` in the sketch, set the same pins once in the **Outputs** tab.
+- **Schedules now also skip for rain in the forecast.** Change that on the **Weather** page.
+- **If you had edited `ZONE_PINS` or `ACTIVE_LOW` in the sketch, unplug the valve transformer before updating.** Those edits are not saved on the board, so it starts on GPIO 16–19 with ON = LOW. Relays that switch on with HIGH could all come on. Set your pins in the **Outputs** tab, tap **Test** on each zone, then plug the transformer back in.
 - Changing the partition scheme needs one flash over USB. Your settings survive.
 
 ---
@@ -224,9 +241,10 @@ Turn it on in **Settings → OLED display**, which also shows the pins in use on
 | Relay is on when the zone is off | Flip **ON = LOW / HIGH** for that zone in **Outputs** |
 | "Is not answering" on a zone | The expander isn't responding. Check its power, SDA/SCL and address with **Scan I²C** |
 | A pin isn't in the list | It isn't safe to use as an output. The note under the pin map says why |
-| A schedule didn't run | Check that it is switched on, the clock in **Settings → Timezone**, **Rain skip** in **Weather**, and that this month isn't at 0%. The clock needs internet after a restart |
+| A schedule didn't run | Check that it is switched on, the clock in **Settings → Timezone**, whether the **Zones** page says it is skipping, and that this month isn't at 0%. The clock needs internet after a restart |
 | A zone says "Waiting its turn" | The zone limit is reached. It starts when another zone finishes |
-| Rain skip is always on | The rain sensor is disconnected, or set to the wrong contact type |
+| Schedules keep skipping for rain | The **Weather** page says why. For forecast rain, shorten the look-ahead or raise the chance. For the rain sensor, check its wiring and contact type |
+| Weather shows an error | Check the key and city in **Settings → Weather**. A new key can take a couple of hours to start working |
 | OLED stays blank | Try address `0x3D` in **Outputs → Expanders and I²C** |
 | Firmware upload fails | Use the plain `HydraSprink.ino.bin`, compiled for this chip |
 | Forgot the PIN | Connect USB, open the Serial Monitor at 115200 baud, and send `resetpin` with a line ending |
@@ -280,14 +298,17 @@ Turn it on in **Settings → OLED display**, which also shows the pins in use on
 - Schedules survive reboots
 - Reliable 60-second trigger window — won't miss a firing if the ESP32 is briefly busy
 - Timezone-aware — pick a timezone in Settings and daylight saving is handled for you, or set a fixed UTC offset
-- **Rain skip** — schedules are automatically skipped when OpenWeatherMap reports **any rain** in the last hour (threshold tunable via `RAIN_SKIP_MM` in firmware). Manual and Timed Run actions from the web UI still fire (intentional overrides). Skip events are logged to Serial. A reading older than 2 hours is ignored, so losing internet after a storm does not stop watering
+- **Rain skip** — schedules are skipped while it is raining, and when rain or snow is in the forecast within the look-ahead you choose (whole 5-day forecast, 3 days, 2 days, 24 or 12 hours, only while raining, or never) at or above the chance you choose. Runs you start yourself still go ahead. If the weather service can't be reached, a reading older than 2 hours or a forecast older than 6 hours is ignored, so losing internet does not stop watering
+- **Skip button** — skips all schedules for 24 hours with one tap, up to 30 days ahead. Survives a power cut
+- The main page shows the next watering, or why it will be skipped
 - Schedule rows display the current **zone names** (not generic zone numbers); rename a zone and every existing schedule + the Add Schedule dropdown updates within one poll cycle (~3 s)
 
-### Weather Integration
-- Pulls current conditions from [OpenWeatherMap](https://openweathermap.org) (free API key)
-- Displays temperature, humidity, and rainfall
-- Weather fetched 3 seconds after boot, then refreshed every 10 minutes
-- Configurable city and country code
+### Weather
+- Current conditions and the 5-day forecast from [OpenWeatherMap](https://openweathermap.org). Both are in its free plan
+- Temperature, rain in the last hour, humidity and wind; the next 24 hours in 3-hour steps; and each day's high, low, chance and amount of rain
+- Conditions refresh every 10 minutes and the forecast every 30
+- Icons are drawn in the page itself, so they need no internet
+- A short joke that suits the weather. Tap it for another
 
 ### OLED Display
 - Optional — select display type in Settings
@@ -362,6 +383,7 @@ For I²C boards the last list holds expander addresses instead. To ship boards a
 |---|---|---|
 | Wi-Fi and device name | Settings → Wi-Fi and name | Yes |
 | Weather key, city, country, units | Settings → Weather | No |
+| Rain skip look-ahead and minimum chance | Weather | No |
 | OLED display type | Settings → OLED display | Yes |
 | Timezone | Settings → Timezone | No — applied immediately |
 | Board layout, pins, polarity | Outputs | Yes |
@@ -386,7 +408,7 @@ For I²C boards the last list holds expander addresses instead. To ship boards a
 | `<id>/zone/3/set` | `ON`, `OFF`, or minutes |
 | `<id>/group/1/set` | `ON`, `OFF`, or minutes for each zone |
 | `<id>/stopall/set` | anything |
-| `<id>/rain/state` | `ON` while schedules are being skipped |
+| `<id>/rain/state` | `ON` while rain, now or in the forecast, is making schedules skip |
 
 ---
 
@@ -404,7 +426,9 @@ For I²C boards the last list holds expander addresses instead. To ship boards a
 | `GET` / `POST /api/options` | Limits, seasonal adjustment, master delays, cycle and soak |
 | `GET /api/backup`, `POST /api/restore` | Every setting except passwords, the PIN and the weather key |
 | `POST /api/login` | Trade the PIN for a sign-in cookie |
-| `POST /api/weather` | Refresh the weather now |
+| `POST /api/weather` | Refresh the weather and forecast now |
+| `GET /api/forecast` | The next 24 hours in 3-hour steps, and one entry per day |
+| `POST /api/skip` | `{"hours":24}` skips schedules from now, `{"hours":24,"add":true}` adds to the current skip, `{"hours":0}` resumes |
 
 ---
 
@@ -412,10 +436,11 @@ For I²C boards the last list holds expander addresses instead. To ship boards a
 
 ```
 HydraSprink/
-├── HydraSprink.ino   — Firmware (API handlers, scheduling, weather, OLED)
+├── HydraSprink.ino   — Firmware (API handlers, scheduling, OLED)
 ├── boards.h          — Pin table for each chip, and board layouts
 ├── outputs.h         — Output drivers, layout checks, saving to flash
 ├── watering.h        — Run queue, groups, limits, master valve, cycle and soak, inputs
+├── weather.h         — OpenWeatherMap, forecast, rain skip and manual skip
 ├── mqttlink.h        — MQTT and Home Assistant
 ├── auth.h            — PIN
 ├── html.h            — Web UI. Edit this one
@@ -444,6 +469,7 @@ Don't forward a port to it from the internet. Use Home Assistant or a VPN to rea
 
 | Version | Summary |
 |---|---|
+| **v0.10.0** | Schedules skip for rain or snow in the forecast, with a look-ahead and minimum chance. Skip button for 24 hours at a time, next watering shown on the main page. Weather page with a 5-day forecast, wind, original icons and weather jokes. Clearer weather errors; city names with spaces work |
 | **v0.9.0** | Zone groups; schedules can target a group, be edited in place and switched off. Zone limit with a queue, longest-run failsafe and watchdog, master valve or pump, cycle and soak, seasonal adjustment. Rain sensor and push-button inputs. MQTT with Home Assistant discovery. PIN, backup and restore, home-screen app, `.local` address. Web page sent compressed |
 | **v0.8.0** | Any ESP32 chip and up to 32 zones: per-chip pin tables, board layouts, I²C expander and 74HC595 outputs, Outputs tab with pin map. Sequence runs on the controller. Timezones with daylight saving. **Fixes:** schedules set for one day a week ran only once per boot; relays clicked ON at boot; controller stayed in setup mode after a power cut if the router was slower to start; zones ran long when the weather service was slow; old rain reading blocked watering while offline; web UI stalled up to 5 s before the clock was set; Refresh Now did nothing; the Timezone setting was missing from the UI |
 | **v0.7.0** | Rain skip — schedules are automatically skipped whenever OpenWeatherMap reports any rain in the last hour (manual/timer runs unaffected); explicit **Save** button for zone renames (no more focus-snap during periodic polling, unsaved edits preserved across refreshes); OLED selector dropdown actually wired into the Settings UI (was claimed in v1.6.0 but missing); zone-name changes now flow through to the Schedules tab (table rows, mobile cards, and the Add Schedule dropdown all reflect the current name) |

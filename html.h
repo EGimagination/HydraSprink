@@ -24,7 +24,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,15,26,.96);backdrop-
 .htime{font-family:var(--mono);font-size:.85rem;color:var(--accent)}
 .hdate{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
 .tabs{display:flex;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto}
-.tab{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding:14px 20px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;background:none;border-top:none;border-left:none;border-right:none}
+.tab{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding:14px 20px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;background:none;border-top:none;border-left:none;border-right:none}
 .tab:hover{color:var(--text)}
 .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
 .panel{display:none;padding:28px 24px;max-width:960px;margin:0 auto}
@@ -32,7 +32,7 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,15,26,.96);backdrop-
 .stitle{font-family:var(--mono);font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:10px}
 .stitle::after{content:'';flex:1;height:1px;background:var(--border)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
-.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin-bottom:28px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:16px;margin-bottom:28px}
 .zcard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px;transition:border-color .3s,box-shadow .3s;position:relative;overflow:hidden}
 .zcard.on{border-color:var(--accent);box-shadow:0 0 24px rgba(0,212,170,.12)}
 .zcard.on::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
@@ -56,12 +56,67 @@ header{position:sticky;top:0;z-index:100;background:rgba(10,15,26,.96);backdrop-
 .trow input[type=number]:focus{border-color:var(--accent)}
 .tlbl{font-family:var(--mono);font-size:.65rem;color:var(--muted)}
 .cdown{font-family:var(--mono);font-size:.75rem;color:var(--accent);min-height:16px}
-.wcrd{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;display:flex;align-items:flex-start;gap:24px;margin-bottom:28px;flex-wrap:wrap}
-.wtemp{font-family:var(--mono);font-size:2rem;font-weight:700;color:var(--accent2)}
-.wdesc{color:var(--muted);font-size:.9rem;text-transform:capitalize;margin-top:4px}
-.wrow{display:flex;gap:20px;margin-top:10px;flex-wrap:wrap}
-.wlbl{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
-.wlbl span{color:var(--text)}
+/* Icons */
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn:has(.ic){display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn .ic{width:16px;height:16px;margin:-2px 0}
+.btn.sq{padding-left:11px;padding-right:11px}
+.logo{display:flex;align-items:center;gap:8px}
+.wx{display:block;width:100%;height:100%;overflow:visible}
+@media (prefers-reduced-motion:no-preference){
+  .live .wx-spin{animation:wxspin 40s linear infinite}
+  .live .wx-fall{animation:wxfall 1.3s ease-in infinite}
+  .live .wx-slow{animation-duration:3.4s;animation-timing-function:linear}
+  .live .wx-flash{animation:wxflash 4s infinite}
+  .live .wx-drift{animation:wxdrift 5s ease-in-out infinite alternate}
+  .live .wx-twinkle{animation:wxtwinkle 3s ease-in-out infinite alternate}
+}
+@keyframes wxspin{to{transform:rotate(360deg)}}
+@keyframes wxfall{0%{opacity:0;translate:1px -5px}30%,70%{opacity:1}100%{opacity:0;translate:-2px 7px}}
+@keyframes wxflash{0%,86%,92%,100%{opacity:1}89%,95%{opacity:.25}}
+@keyframes wxdrift{from{transform:translateX(-2px)}to{transform:translateX(2px)}}
+@keyframes wxtwinkle{from{opacity:.35}to{opacity:1}}
+/* Skip card */
+.skipc{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;margin-bottom:28px}
+.skipc .pic{width:52px;height:52px;flex:none}
+.skipc .txt{flex:1 1 140px;min-width:0}
+.skipc .txt b{display:block;font-size:1rem;line-height:1.35}
+.skipc .txt small{display:block;font-size:.84rem;line-height:1.45;color:#8ea0b8;margin-top:2px}
+.skipc .acts{display:flex;gap:8px;margin-left:auto}
+.skipc.rain{border-color:var(--accent2)}
+.skipc.off{border-color:var(--warn)}
+.link{background:none;border:none;padding:0;color:#7dd3fc;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#rAhead,#rChance{font-family:var(--body);font-size:.9rem}
+@media(min-width:601px){.rgrid{grid-template-columns:300px 200px}}
+/* Weather */
+.wnow{padding:22px 24px 0;margin-bottom:28px;overflow:hidden}
+.wtop{display:flex;align-items:center;gap:20px}
+.wbig{width:108px;height:108px;flex:none}
+.wtemp{font-size:3.4rem;font-weight:300;line-height:1;letter-spacing:-.03em;color:var(--text)}
+.wdesc{color:#a9b8cc;font-size:1rem;margin-top:6px}
+.wdesc::first-letter{text-transform:uppercase}
+.wstats{display:flex;flex-wrap:wrap;gap:8px 26px;margin:18px 0 0;font-size:.86rem;color:#8ea0b8}
+.wstats div{display:flex;align-items:center;gap:8px}
+.wstats .ic{color:var(--accent2)}
+.wstats b{color:var(--text);font-weight:500}
+.quote{display:flex;align-items:center;gap:14px;width:calc(100% + 48px);margin:20px -24px 0;padding:15px 24px;background:rgba(14,165,233,.08);border:none;border-top:1px solid var(--border);color:var(--text);font-family:var(--body);font-size:.95rem;line-height:1.45;text-align:left;cursor:pointer}
+.quote span{flex:1}
+.quote .ic{color:#8ea0b8}
+.quote:focus-visible,.link:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
+.hours{display:flex;gap:4px;overflow-x:auto;padding:14px 10px;margin-bottom:28px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.hour{flex:1 0 66px;text-align:center;font-size:.82rem;color:#8ea0b8}
+.hour .pic{width:40px;height:40px;margin:6px auto}
+.hour b{display:block;color:var(--text);font-weight:500;font-size:1rem}
+.pop{color:#5cc8ff;min-height:1.3em}
+.days{padding:6px 18px;margin-bottom:28px}
+.day{display:grid;grid-template-columns:44px 38px minmax(74px,1fr) 34px minmax(50px,2fr) 34px;gap:10px;align-items:center;min-height:56px;border-bottom:1px solid rgba(30,48,80,.6);font-size:.95rem}
+.day:last-child{border-bottom:none}
+.day .pic{width:38px;height:38px}
+.day .pop{font-size:.84rem;line-height:1.3}
+.day .pop small{display:block;font-size:.75rem;color:#8ea0b8}
+.day .lo{color:#8ea0b8;text-align:right}
+.bar{height:5px;border-radius:3px;background:var(--surface2);position:relative}
+.bar i{position:absolute;top:0;bottom:0;min-width:5px;border-radius:3px;background:linear-gradient(90deg,#38bdf8,#ffb84d)}
 .stbl{width:100%;border-collapse:collapse;font-size:.82rem}
 .stbl th{font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border)}
 .stbl td{padding:10px 12px;border-bottom:1px solid rgba(30,48,80,.5);vertical-align:middle}
@@ -123,7 +178,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 /* Groups */
 .grow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid rgba(30,48,80,.6)}
 .grow:first-child{padding-top:0}
-.gname{flex:1 1 170px;min-width:0}
+.gname{flex:1 1 120px;min-width:0}
+#gNew{margin-top:14px}
 .gname b{font-size:.95rem}
 .gname small{display:block;font-size:.78rem;color:#8ea0b8;margin-top:2px;line-height:1.4}
 .grow.on .gname b{color:var(--accent)}
@@ -187,7 +243,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   .btn.zname-save{min-height:36px;padding:8px 12px;font-size:.7rem}
   /* Tabs — tighter so all 6 fit without scrolling */
   .tabs{padding:0 4px}
-  .tab{flex:1;padding:14px 3px;font-size:.62rem;letter-spacing:0}
+  .tab{flex:1;flex-direction:column;gap:5px;padding:10px 2px 9px;font-size:.6rem;letter-spacing:0;text-transform:none}
+  .tab .ic{width:22px;height:22px}
   /* Zone cards — controls on one line, so long lists stay short */
   .zcard{padding:14px;gap:10px}
   .zctl{flex-wrap:nowrap}
@@ -222,9 +279,17 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   .sched-cards{display:block}
   /* Toast — full width bottom */
   .toast{left:12px;right:12px;bottom:16px;text-align:center}
-  /* Weather card */
-  .wcrd{padding:16px;gap:12px}
-  .wtemp{font-size:1.6rem}
+  /* Weather and skip */
+  .wnow{padding:18px 18px 0}
+  .wbig{width:92px;height:92px}
+  .wtemp{font-size:3rem}
+  .quote{width:calc(100% + 36px);margin-left:-18px;padding:15px 18px}
+  .days{padding:4px 14px}
+  .day{gap:7px;grid-template-columns:36px 34px minmax(56px,1fr) 30px minmax(44px,1.4fr) 30px}
+  .day .pic{width:34px;height:34px}
+  .skipc{padding:14px}
+  .skipc.off .acts{width:100%}
+  .skipc.off .btn{flex:1}
   /* OTA drop zone — less padding */
   .otadrop{padding:24px 16px}
   /* fgrid — single column */
@@ -238,6 +303,27 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff9a3c"/></linearGradient>
+<linearGradient id="gM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f1ff"/><stop offset="1" stop-color="#a5b4fc"/></linearGradient>
+<linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fbff"/><stop offset="1" stop-color="#b6c6de"/></linearGradient>
+<linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93a5c2"/><stop offset="1" stop-color="#5a6c8c"/></linearGradient>
+</defs>
+<symbol id="i-zones" viewBox="0 0 24 24"><path d="M12 21v-8M8.5 21h7M9.5 13h5M12 9.5V4M8.8 10C8 7.3 5.9 6 3.5 6.5M15.2 10c.8-2.7 2.9-4 5.3-3.5"/></symbol>
+<symbol id="i-weather" viewBox="0 0 24 24"><path d="M8.2 20h8.6a3.9 3.9 0 0 0 .5-7.77 5.6 5.6 0 0 0-10.7-.7A4.3 4.3 0 0 0 8.2 20zM9 3.5V5M3.7 5.7l1.1 1.1M14.3 5.7l-1.1 1.1M5.4 9.2A3.7 3.7 0 0 1 11.7 7.5"/></symbol>
+<symbol id="i-schedules" viewBox="0 0 24 24"><path d="M6.5 5h11A2.5 2.5 0 0 1 20 7.5v10a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-10A2.5 2.5 0 0 1 6.5 5zM4 10h16M8.5 3v4M15.5 3v4M12 12.8v2.7l1.9 1.2"/></symbol>
+<symbol id="i-outputs" viewBox="0 0 24 24"><path d="M9 6.5h6A2.5 2.5 0 0 1 17.5 9v6a2.5 2.5 0 0 1-2.5 2.5H9A2.5 2.5 0 0 1 6.5 15V9A2.5 2.5 0 0 1 9 6.5zM10 3.5v3M14 3.5v3M10 17.5v3M14 17.5v3M3.5 10h3M3.5 14h3M17.5 10h3M17.5 14h3"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7.5h8M18 7.5h2M4 16.5h2M12 16.5h8"/><circle cx="15" cy="7.5" r="2.7"/><circle cx="9" cy="16.5" r="2.7"/></symbol>
+<symbol id="i-ota" viewBox="0 0 24 24"><path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5M4.5 14.5v3A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5v-3"/></symbol>
+<symbol id="i-skip" viewBox="0 0 24 24"><path d="M5.5 6v12l9.5-6zM18.5 6v12"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><path d="M8.5 7h7A1.5 1.5 0 0 1 17 8.5v7a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 15.5v-7A1.5 1.5 0 0 1 8.5 7z"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5.5v13l11-6.5z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+<symbol id="i-again" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4.2h-4.2"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5c3.4 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 2.6-6.5 6-10.5z"/></symbol>
+<symbol id="i-humid" viewBox="0 0 24 24"><path d="M9 4c2.7 3.2 4.7 5.6 4.7 8.2a4.7 4.7 0 0 1-9.4 0C4.3 9.6 6.3 7.2 9 4zM17 12.5c1.6 1.9 2.7 3.3 2.7 4.8a2.7 2.7 0 0 1-5.4 0c0-1.5 1.1-2.9 2.7-4.8z"/></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><path d="M3.5 9h10.2a2.6 2.6 0 1 0-2.5-3.4M3.5 13h14.3a2.7 2.7 0 1 1-2.6 3.5M3.5 17h6.7a2 2 0 1 1-1.9 2.6"/></symbol>
+</svg>
 
 <div class="lock" id="lock" hidden>
   <form onsubmit="return unlock()">
@@ -249,7 +335,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </div>
 
 <header>
-  <div class="logo">HydraSprink</div>
+  <div class="logo"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>HydraSprink</div>
   <div style="text-align:right">
     <div class="htime" id="htime">--:--:--</div>
     <div class="hdate" id="hdate"></div>
@@ -257,12 +343,12 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 </header>
 
 <div class="tabs">
-  <button class="tab active" onclick="showTab('zones')"     id="tab-zones">Zones</button>
-  <button class="tab"        onclick="showTab('weather')"   id="tab-weather">Weather</button>
-  <button class="tab"        onclick="showTab('schedules')" id="tab-schedules">Schedules</button>
-  <button class="tab"        onclick="showTab('outputs')"   id="tab-outputs">Outputs</button>
-  <button class="tab"        onclick="showTab('settings')"  id="tab-settings">Settings</button>
-  <button class="tab"        onclick="showTab('ota')"       id="tab-ota">Firmware</button>
+  <button class="tab active" onclick="showTab('zones')"     id="tab-zones"><svg class="ic" aria-hidden="true"><use href="#i-zones"/></svg>Zones</button>
+  <button class="tab"        onclick="showTab('weather')"   id="tab-weather"><svg class="ic" aria-hidden="true"><use href="#i-weather"/></svg>Weather</button>
+  <button class="tab"        onclick="showTab('schedules')" id="tab-schedules"><svg class="ic" aria-hidden="true"><use href="#i-schedules"/></svg>Schedules</button>
+  <button class="tab"        onclick="showTab('outputs')"   id="tab-outputs"><svg class="ic" aria-hidden="true"><use href="#i-outputs"/></svg>Outputs</button>
+  <button class="tab"        onclick="showTab('settings')"  id="tab-settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Settings</button>
+  <button class="tab"        onclick="showTab('ota')"       id="tab-ota"><svg class="ic" aria-hidden="true"><use href="#i-ota"/></svg>Firmware</button>
 </div>
 
 <!-- ══════════════════ ZONES ══════════════════ -->
@@ -273,20 +359,25 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
     <button class="btn primary" onclick="showTab('outputs')">Set up outputs</button>
   </div>
   <div id="zoneArea">
+    <p class="stitle">Next Watering</p>
+    <div class="card skipc" id="skipCard">
+      <div class="pic" id="skPic" hidden></div>
+      <div class="txt" aria-live="polite"><b id="skMain">Connecting...</b><small id="skSub"></small></div>
+      <div class="acts" id="skActs"></div>
+    </div>
     <p class="stitle">Quick Actions</p>
     <div class="card qa-bar" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:28px">
-      <button class="btn danger" onclick="stopAll()">Stop All Zones</button>
+      <button class="btn danger" onclick="stopAll()"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg>Stop All Zones</button>
       <span style="color:var(--border)">|</span>
       <div class="qa-seq" id="seqIdle" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span style="font-size:.8rem;color:#8ea0b8">Sequence:</span>
         <input type="number" id="seqMin" value="5" min="1" max="180" aria-label="Minutes per zone"
           style="width:62px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px 8px;font-family:var(--mono);font-size:.75rem;outline:none;text-align:center">
         <span class="tlbl">min each</span>
-        <button class="btn primary" onclick="runSequence()">Run All</button>
+        <button class="btn primary" onclick="runSequence()"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Run All</button>
       </div>
       <div id="seqBusy" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap" hidden>
         <span id="seqText" style="font-size:.85rem"></span>
-        <button class="btn" onclick="skipNext()">Skip to next</button>
+        <button class="btn" onclick="skipNext()">Next zone</button>
       </div>
     </div>
     <p class="stitle">Groups</p>
@@ -318,24 +409,50 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 
 <!-- ══════════════════ WEATHER ══════════════════ -->
 <div class="panel" id="panel-weather">
-  <p class="stitle">Current Conditions</p>
-  <div class="wcrd">
-    <div style="flex:1">
-      <div class="wtemp" id="wTemp">--</div>
-      <div class="wdesc" id="wDesc">Loading...</div>
-      <div class="wrow">
-        <div class="wlbl">Rain &nbsp;<span id="wRain">--</span></div>
-        <div class="wlbl">Humidity &nbsp;<span id="wHumid">--</span></div>
-        <div class="wlbl">Rain skip &nbsp;<span id="wSkip">--</span></div>
-        <div class="wlbl">Device IP &nbsp;<span id="wIP">--</span></div>
+  <div class="note" id="wErr" hidden></div>
+  <div class="card wnow">
+    <div class="wtop">
+      <div class="wbig" id="wIcon"></div>
+      <div>
+        <div class="wtemp" id="wTemp">--</div>
+        <div class="wdesc" id="wDesc">Loading...</div>
       </div>
     </div>
+    <div class="wstats">
+      <div><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>Rain, last hour <b id="wRain">--</b></div>
+      <div><svg class="ic" aria-hidden="true"><use href="#i-humid"/></svg>Humidity <b id="wHumid">--</b></div>
+      <div><svg class="ic" aria-hidden="true"><use href="#i-wind"/></svg>Wind <b id="wWind">--</b></div>
+    </div>
+    <button class="quote" id="wQuote" onclick="newQuote()" title="Another one" hidden><span id="wQuoteText"></span><svg class="ic" aria-hidden="true"><use href="#i-again"/></svg></button>
   </div>
-  <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-    <p style="font-size:.85rem;flex:1;color:var(--muted)">
-      Firmware v<span id="fwVerW">--</span> &nbsp;|&nbsp; Weather refreshes every 10 minutes.
-    </p>
-    <button class="btn" onclick="forceWeather()">Refresh Now</button>
+
+  <div id="fcArea" hidden>
+    <p class="stitle">Next 24 Hours</p>
+    <div class="card hours" id="fcHours" tabindex="0" aria-label="Forecast for the next 24 hours"></div>
+    <p class="stitle">5-Day Forecast</p>
+    <div class="card days" id="fcDays"></div>
+  </div>
+
+  <p class="stitle" id="rainTitle">Rain Skip</p>
+  <div class="card">
+    <p style="font-weight:700;margin-bottom:14px" id="wSkip">--</p>
+    <div class="fgrid rgrid" style="margin-bottom:0">
+      <div class="ff"><label for="rAhead">Skip schedules for</label><select id="rAhead" onchange="saveRain()">
+        <option value="120">Rain anywhere in the forecast</option>
+        <option value="72">Rain in the next 3 days</option>
+        <option value="48">Rain in the next 2 days</option>
+        <option value="24">Rain in the next 24 hours</option>
+        <option value="12">Rain in the next 12 hours</option>
+        <option value="0">Rain right now only</option>
+        <option value="-1">Never skip for weather</option></select></div>
+      <div class="ff" id="rChanceBox"><label for="rChance">When the chance is</label><select id="rChance" onchange="saveRain()">
+        <option value="0">Any chance</option><option value="30">30% or more</option><option value="50">50% or more</option><option value="70">70% or more</option></select></div>
+    </div>
+    <p class="hint" style="margin-top:2px" id="rHint"></p>
+  </div>
+  <div class="brow" style="justify-content:space-between">
+    <span class="hint" style="margin:0">Weather from OpenWeatherMap</span>
+    <button class="btn" onclick="forceWeather()"><svg class="ic" aria-hidden="true"><use href="#i-again"/></svg>Refresh now</button>
   </div>
 </div>
 
@@ -343,6 +460,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 <div class="panel" id="panel-schedules">
   <p class="stitle">Active Schedules</p>
   <p class="hint" id="seaNote" style="margin:-6px 0 14px" hidden></p>
+  <p class="hint" id="skipNote" style="margin:-6px 0 14px;color:#7dd3fc" hidden></p>
   <div class="card stbl-wrap">
     <table class="stbl">
       <thead>
@@ -510,6 +628,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
         <input type="text" id="cfgCountry" placeholder="e.g. US"></div>
     </div>
     <button class="btn primary" onclick="saveWeather()">Save</button>
+    <p class="hint">When to skip for rain is set on the <button class="link" onclick="goRain()">Weather page</button>.</p>
     <div style="display:flex;align-items:center;gap:14px;margin-top:18px">
       <span class="ulbl" id="lblMetric">°C / mm</span>
       <label class="sw">
@@ -541,7 +660,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
     <div class="ff"><label for="cfgHost">Device name</label>
       <input type="text" id="cfgHost" maxlength="24" autocapitalize="off"></div>
     <button class="btn primary" onclick="saveNetSettings()">Save &amp; Reboot</button>
-    <p class="hint">Also answers at http://<span id="hostEx">hydrasprink</span>.local, so a new IP address won't lose it.</p>
+    <p class="hint">Address now: <span id="wIP">--</span>. Also answers at http://<span id="hostEx">hydrasprink</span>.local, so a new IP address won't lose it.</p>
   </div></details>
 
   <details class="acc"><summary>PIN <span id="sumPin"></span></summary><div class="accb">
@@ -602,7 +721,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   </div>
   <div class="otadrop" onclick="document.getElementById('otaFile').click()">
     <label style="display:flex;flex-direction:column;align-items:center;gap:12px;cursor:pointer">
-      <span style="font-size:2.5rem;color:var(--muted)">&#8679;</span>
+      <svg class="ic" style="width:44px;height:44px;color:var(--accent);stroke-width:1.4" aria-hidden="true"><use href="#i-ota"/></svg>
       <span style="font-weight:700;font-size:1rem">Upload Firmware</span>
       <span style="font-size:.8rem;color:var(--muted)">Select a .bin compiled for this chip. All zones stop during the update.</span>
       <button class="btn primary" style="pointer-events:none">Choose .bin File</button>
@@ -714,7 +833,7 @@ function onUnitToggle() {
   if (!unitReady) return;
   unitIsImperial = document.getElementById('unitToggle').checked;
   syncUnitLabels();
-  renderWeather();
+  renderForecast(); renderWeather();
   apiFetch('/api/settings', {
     method: 'POST',
     headers: {'Content-Type':'application/json'},
@@ -731,19 +850,221 @@ function syncUnitLabels() {
   if(i) i.style.color = unitIsImperial ? 'var(--accent)' : 'var(--muted)';
 }
 
+// ── Weather pictures ───────────────────────────
+// Drawn here from a few parts, so they need no internet. ids are OpenWeatherMap condition codes.
+var WX = {
+  sun: function(x, y, s) {
+    var r = '';
+    for (var a = 0; a < 360; a += 45) r += '<path d="M0-17.5V-22" transform="rotate(' + a + ')"/>';
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><g class="wx-spin" stroke="#ffb84d" stroke-width="3.6" stroke-linecap="round">' + r + '</g><circle r="12" fill="url(#gS)"/></g>';
+  },
+  moon: function(x, y, s, stars) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M5-17.5A18 18 0 1 0 17.5 5 14.5 14.5 0 0 1 5-17.5z" fill="url(#gM)"/>' +
+      (stars ? '<g class="wx-twinkle" fill="#dfe4ff"><circle cx="13" cy="-13" r="1.9"/><circle cx="20" cy="-4" r="1.3"/><circle cx="21" cy="-18" r="1.2"/></g>' : '') + '</g>';
+  },
+  cloud: function(x, y, s, dark) {
+    return '<path transform="translate(' + x + ' ' + y + ') scale(' + s + ')" d="M-13 11h27a9.5 9.5 0 0 0 1.5-18.9A13.5 13.5 0 0 0-10.7-11 11 11 0 0 0-13 11z" fill="url(#' + (dark ? 'gD' : 'gC') + ')"/>';
+  },
+  drops: function(xs, len, y) {
+    return '<g stroke="#38bdf8" stroke-width="3.4" stroke-linecap="round">' + xs.map(function(x, i) {
+      var t = y + (i % 2) * 3; return '<path class="wx-fall" style="animation-delay:-' + (i * .37).toFixed(2) + 's" d="M' + x + ' ' + t + 'l' + (-len * .3).toFixed(1) + ' ' + len + '"/>'; }).join('') + '</g>';
+  },
+  flakes: function(xs, y) {
+    return '<g stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round">' + xs.map(function(x, i) {
+      return '<g class="wx-fall wx-slow" style="animation-delay:-' + (i * .8).toFixed(1) + 's"><path transform="translate(' + x + ' ' + (y + (i % 2) * 5) + ')" d="M0-4.2V4.2M-3.6-2.1 3.6 2.1M-3.6 2.1 3.6-2.1"/></g>'; }).join('') + '</g>';
+  },
+  bolt: '<path class="wx-flash" d="M35 37h-9.5L22 49h6.5L25.5 60 39 45h-7z" fill="#ffd43b"/>',
+  lines: function(color, rows) {
+    return '<g fill="none" stroke="' + color + '" stroke-width="3.6" stroke-linecap="round" class="wx-drift">' + rows.map(function(d) { return '<path d="' + d + '"/>'; }).join('') + '</g>';
+  }
+};
+function wxParts(id, night) {
+  var g = Math.floor(id / 100), sky = night ? WX.moon : WX.sun, C = WX.cloud;
+  if (id === 800) return night ? WX.moon(30, 33, 1.25, true) : WX.sun(32, 32, 1.25);
+  if (id === 801) return sky(night ? 26 : 27, 26, 1.05, night) + C(41, 45, .72);
+  if (id === 802) return sky(43, 20, .78) + C(29, 38, 1.12);
+  if (g === 8)    return C(41, 24, .82, true) + C(28, 38, 1.12);
+  if (g === 2)    return C(41, 18, .72, true) + C(30, 25, 1.12, true) + (id < 210 || id >= 230 ? WX.drops([17, 47], 9, 42) : '') + WX.bolt;
+  if (g === 3)    return C(31, 25, 1.12) + WX.drops([20, 30, 40], 4, 43);
+  if (id === 511 || (id >= 611 && id <= 616)) return C(31, 25, 1.12, true) + WX.drops([20, 41], 9, 42) + WX.flakes([31], 48);
+  if (g === 6)    return C(31, 25, 1.12) + WX.flakes(id === 602 || id === 622 ? [17, 26, 35, 44] : [21, 31, 41], 45);
+  if (id === 500 || id === 520) return sky(43, 18, .7) + C(29, 29, 1.05) + WX.drops([20, 30, 40], 8, 45);
+  if (g === 5)    return id === 501 || id === 521 ? C(31, 25, 1.12) + WX.drops([20, 30, 40], 10, 42)
+                       : C(41, 18, .72, true) + C(30, 25, 1.12, true) + WX.drops([14, 23, 32, 41, 48], 12, 41);
+  if (id === 781) return '<g fill="none" stroke="#93a5c2" stroke-width="4.2" stroke-linecap="round"><path d="M12 14h40M17 23h31M23 32h21M28 41h13M31 50h6"/></g>';
+  if (id === 771) return WX.lines('#93a5c2', ['M8 24h30a7 7 0 1 0-6.7-9', 'M8 35h40a7.5 7.5 0 1 1-7.2 9.5', 'M8 46h18a5.5 5.5 0 1 1-5.2 7']);
+  if (g === 7) {
+    var tan = [731, 751, 761].indexOf(id) >= 0;
+    return tan ? WX.lines('#e0b36a', ['M10 22h30M47 22h7', 'M16 32h38', 'M10 42h8M25 42h27']) : C(31, 24, 1.05, id === 711 || id === 762) + WX.lines('#93a5c2', ['M12 45h30M49 45h4', 'M17 54h35']);
+  }
+  return C(31, 33, 1.12, true);
+}
+function wxIcon(id, night, live) {
+  return '<svg class="wx' + (live ? ' live' : '') + '" viewBox="0 0 64 64" aria-hidden="true">' + wxParts(id, night) + '</svg>';
+}
+function ico(n) { return '<svg class="ic" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+
+// ── Lines for the weather page ─────────────────
+// Written for HydraSprink. Smoke, ash and tornadoes get plain advice instead of a joke.
+var LINES = {
+  clear: ['Clear skies. The lawn has filed a formal request for water.', 'Not a cloud in the sky. They unionized and took the day off.', 'Great day to stand outside with a hose and think about life.', 'The sun is working overtime. Please tip your sprinkler.', 'Blue skies all day. Somewhere a weather presenter is taking full credit.', 'Perfect weather for telling the neighbors how green your grass is.'],
+  night: ['Clear night. The slugs have made dinner reservations.', 'Stars out, hoses off.', 'Quiet out there. The raccoons will be handling your bins shortly.', 'Moonlight: free, and uses zero gallons.', 'The grass is asleep. Use your indoor sprinkler voice.'],
+  hot: ['The grass called. It was mostly just screaming.', 'Hot enough that the weeds are considering relocation.', 'The birdbath is now a hot tub.', 'Your tomatoes are pre-roasting. Convenient.', 'Even the garden gnome took his hat off.', 'The scarecrow is asking about sunscreen.'],
+  cold: ['The grass is crunchy today. That is not a compliment.', 'The garden gnome would like to come inside now.', 'Winter: when doing nothing counts as lawn care.', 'Cold enough to see your sprinkler\'s breath.', 'The hose has chosen a shape and will be keeping it.'],
+  clouds: ['Cloudy, with a chance of doing it tomorrow.', 'The clouds are just standing around like a road crew.', 'It might rain, it might not. The sky is keeping its options open.', 'Gray skies. Very flattering light for the weeds.', 'The clouds are on a break. A long one.', 'Overcast: the sky\'s way of saying "we\'ll see."'],
+  rain: ['Free water! Act natural.', 'The sky is doing your chores. Don\'t make it weird.', 'Your sprinklers have been replaced by a much larger competitor.', 'The car you just washed sends its regards.', 'The sky has offered to cover this month\'s water bill.', 'The worms would like to thank everyone for coming.'],
+  drizzle: ['Drizzle: all of the wet, none of the commitment.', 'The sky found its mist setting.', 'It\'s not rain, it\'s the sky clearing its throat.', 'Just enough water to ruin your hair and help nobody\'s lawn.'],
+  soon: ['Rain is on the way. Your sprinkler just put its feet up.', 'Rain is coming. Wash the car now to make sure.', 'The clouds have a delivery scheduled. No signature required.', 'Rain ahead. Somebody must have planned a barbecue.', 'The forecast says rain. The forecast has said a lot of things.', 'Bring an umbrella and it won\'t rain. That\'s just science.'],
+  thunder: ['The sky is moving furniture again.', 'The dog would like to speak to whoever is in charge of this.', 'Maybe put down the metal rake.', 'Loud, dramatic and over in an hour. We\'ve all been to that meeting.', 'Nature\'s way of asking who is still on the roof.'],
+  snow: ['Finally, a lawn that looks as good as the neighbors\'.', 'Your grass is fine. It\'s just under a blanket.', 'Time to trade the sprinkler for a shovel. Sorry.', 'The garden gnome was last seen right about here.', 'Every snowflake is unique, which is no comfort when you\'re shoveling.'],
+  fog: ['Fog: the weather\'s loading screen.', 'If you can\'t see the weeds, they don\'t count.', 'The lawn is out there somewhere. Have faith.', 'Low visibility. A great day to look like you mowed.'],
+  wind: ['Windy. Congratulations, you are now watering the neighbor\'s yard.', 'Hold on to your trampoline.', 'Great news: your leaves are someone else\'s leaves now.', 'Free hairstyles for everyone.'],
+  dust: ['Free topsoil delivery. Unfortunately, it\'s yours.', 'Dusty out there. Your car is now beige.', 'The yard is on the move.'],
+  smoke: ['Smoky air today. Check the air quality before working outside.'],
+  ash: ['Ash in the air. Stay indoors if you can and follow local advice.'],
+  tornado: ['Tornado reported. Take shelter and follow local alerts.']
+};
+function moodOf(w) {
+  var g = Math.floor(w.id / 100);
+  if (!w.id) return '';
+  if (w.id === 781) return 'tornado';
+  if (w.id === 762) return 'ash';
+  if (w.id === 711) return 'smoke';
+  if (g === 2) return 'thunder';
+  if (g === 6 || w.id === 511) return 'snow';
+  if (g === 5) return 'rain';
+  if (g === 3) return 'drizzle';
+  if (w.id === 731 || w.id === 751 || w.id === 761) return 'dust';
+  if (w.id === 771 || w.windMs >= 11) return 'wind';
+  if (g === 7) return 'fog';
+  if (rainComing) return 'soon';
+  if (w.tempC >= 32) return 'hot';
+  if (w.tempC <= 2) return 'cold';
+  return w.id >= 802 ? 'clouds' : w.night ? 'night' : 'clear';
+}
+var mood = '', line = -1, rainComing = false;
+function newQuote() {                  // a random one that suits the weather, never the same twice in a row
+  var list = LINES[mood] || [], n = list.length;
+  line = n < 2 ? n - 1 : line < 0 ? Math.floor(Math.random() * n) : (line + 1 + Math.floor(Math.random() * (n - 1))) % n;
+  $('wQuote').hidden = !n;
+  setText($('wQuoteText'), list[line] || '');
+}
+
 // ── Weather render ─────────────────────────────
+function temp(c) { return Math.round(unitIsImperial ? c*9/5+32 : c) + '°'; }
+function rainText(mm) { return unitIsImperial ? (mm/25.4 && mm/25.4 < .01 ? '<0.01' : (mm/25.4).toFixed(2)) + ' in' : (mm||0).toFixed(1) + ' mm'; }
+function setPic(el, id, night, live) {   // redraw only on a change, so it doesn't restart its movement
+  var k = id + '/' + !!night;
+  if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = wxIcon(id, night, live); }
+}
 function renderWeather() {
   if (!currentWeather) return;
-  var w = currentWeather;
-  document.getElementById('wDesc').textContent  = w.description || '--';
-  document.getElementById('wHumid').textContent = (w.humidity||0).toFixed(0) + '%';
-  if (unitIsImperial) {
-    document.getElementById('wTemp').textContent = ((w.tempC||0)*9/5+32).toFixed(1) + ' F';
-    document.getElementById('wRain').textContent = ((w.rainMm||0)/25.4).toFixed(2) + ' in';
+  var w = currentWeather, known = w.id > 0;
+  setPic($('wIcon'), w.id, w.night, true);
+  setText($('wTemp'), known ? temp(w.tempC) + (unitIsImperial ? 'F' : 'C') : '--');
+  setText($('wDesc'), !w.key ? 'Weather is not set up yet' : w.description || '--');
+  setText($('wHumid'), known ? Math.round(w.humidity) + '%' : '--');
+  setText($('wRain'), known ? rainText(w.rainMm) : '--');
+  setText($('wWind'), known ? unitIsImperial ? Math.round(w.windMs*2.237) + ' mph' : Math.round(w.windMs*3.6) + ' km/h' : '--');
+  var note = !w.key ? '<b>See the forecast and skip watering for rain.</b> It needs a free key from openweathermap.org. <button class="link" onclick="goKey()">Add your key</button>' : esc(w.error || '');
+  if ($('wErr').dataset.k !== note) { $('wErr').dataset.k = note; $('wErr').innerHTML = note; $('wErr').hidden = !note; }
+  var m = moodOf(w);
+  if (forecast && m !== mood) { mood = m; line = -1; newQuote(); }
+}
+
+// ── Forecast ───────────────────────────────────
+var fcRev = -1, forecast = null;
+function loadForecast(rev) {
+  return apiFetch('/api/forecast').then(function(d){ fcRev = rev; forecast = d; renderForecast(); }).catch(function(){});
+}
+function renderForecast() {
+  var f = forecast;
+  if (!f) return;
+  $('fcArea').hidden = !f.days.length;
+  rainComing = f.days.some(function(d){ return /^[2356]/.test(d.id); });
+  $('fcHours').innerHTML = f.hours.map(function(h){
+    return '<div class="hour">' + h.t + '<div class="pic">' + wxIcon(h.id, h.night) + '</div><b>' + temp(h.temp) + '</b><div class="pop">' + (h.pop ? h.pop + '%' : '') + '</div></div>'; }).join('');
+  var lo = Math.min.apply(null, f.days.map(function(d){ return d.lo; })), span = Math.max.apply(null, f.days.map(function(d){ return d.hi; })) - lo || 1;
+  $('fcDays').innerHTML = f.days.map(function(d, i){
+    return '<div class="day"><span title="' + d.date + '">' + d.day + '</span><div class="pic">' + wxIcon(d.id) + '</div>' +
+      '<div class="pop">' + (d.pop ? d.pop + '%' : '') + (d.mm ? '<small>' + rainText(d.mm) + '</small>' : '') + '</div>' +
+      '<span class="lo">' + temp(d.lo) + '</span><div class="bar"><i style="left:' + ((d.lo-lo)/span*100).toFixed(0) + '%;right:' + (100-(d.hi-lo)/span*100).toFixed(0) + '%"></i></div><span>' + temp(d.hi) + '</span></div>'; }).join('');
+  renderWeather();
+}
+
+// ── Skip card and rain rule ────────────────────
+// The next schedule that will come due, by the controller's own clock ("Mon 05:12")
+function nextRun(d) {
+  var p = (d.time || '').split(' '), today = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p[0]), best = null;
+  if (today < 0) return null;
+  var t = p[1].split(':'), now = +t[0]*60 + +t[1];
+  (d.schedules || []).forEach(function(s){
+    if (!s.enabled) return;
+    for (var k = 0; k < 8; k++) {
+      var at = k*1440 + s.hour*60 + s.minute;
+      if (!(s.days >> ((today+k) % 7) & 1) || at <= now) continue;
+      if (!best || at < best.at) best = {at:at, s:s, day: k === 0 ? 'today' : k === 1 ? 'tomorrow' : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][(today+k) % 7]};
+      break;
+    }
+  });
+  var g = best && best.s.group !== undefined && opt && opt.groups[best.s.group];
+  return best && {who: esc(g ? g.name : zoneLabel(best.s.zone)), when: best.day + ' ' + String(best.s.hour).padStart(2,'0') + ':' + String(best.s.minute).padStart(2,'0')};
+}
+var skipKey = '';
+function renderSkip(d) {
+  var w = d.weather || {}, n = nextRun(d), main, sub = '', acts, cls = '';
+  var next = n ? n.who + ', ' + n.when : '';
+  var paused = opt && opt.season[new Date().getMonth()] === 0;
+  var skip = '<button class="btn" onclick="skipDays(false)" title="Skip schedules for 24 hours">' + ico('skip') + 'Skip</button>';
+  if (d.skipTo) {
+    cls = 'off'; main = 'Skipping until ' + esc(d.skipTo); sub = 'Zones you start yourself still run.';
+    acts = '<button class="btn" onclick="skipDays(true)">+1 day</button><button class="btn primary" onclick="skipStop()">' + ico('play') + 'Resume</button>';
+  } else if (!n) {
+    main = !(d.schedules || []).length ? 'No schedules yet' : !d.time ? 'Waiting for the clock' : 'All schedules are off';
+    sub = !(d.schedules || []).length ? '<button class="link" onclick="showTab(\'schedules\')">Add one</button> to water automatically.' : !d.time ? 'Schedules start once the controller has internet time.' : '';
+    acts = '';
+  } else if (d.rainSkip) {
+    cls = 'rain'; main = 'Skipping for rain'; acts = skip;
+    sub = esc(d.rainWhy) + '. <button class="link" onclick="goRain()">Change</button>';
   } else {
-    document.getElementById('wTemp').textContent = (w.tempC||0).toFixed(1) + ' C';
-    document.getElementById('wRain').textContent = (w.rainMm||0).toFixed(1) + ' mm';
+    main = next; acts = skip;
+    sub = paused ? 'Paused this month by seasonal adjustment.' : w.key ? w.id ? temp(w.tempC) + ' and ' + esc(w.description) + (forecast && forecast.days.length && !rainComing ? '. No rain in the forecast.' : '') : 'Waiting for the weather.' : '<button class="link" onclick="goKey()">Set up weather</button> to skip for rain.';
   }
+  var key = [cls, main, sub, acts].join('|');
+  if (key !== skipKey) {
+    skipKey = key;
+    $('skipCard').className = 'card skipc ' + cls;
+    $('skMain').innerHTML = main; $('skSub').innerHTML = sub; $('skActs').innerHTML = acts;
+  }
+  $('skPic').hidden = !w.id;
+  if (w.id) setPic($('skPic'), w.id, w.night);
+  setText($('wSkip'), d.skipTo ? 'Schedules are skipped until ' + d.skipTo : d.rainSkip ? 'Skipping: ' + d.rainWhy.charAt(0).toLowerCase() + d.rainWhy.slice(1) : 'Not skipping');
+  $('skipNote').hidden = !(d.schedules || []).length || !(d.skipTo || d.rainSkip);
+  setText($('skipNote'), d.skipTo ? 'Skipped until ' + d.skipTo + '.' : 'Skipping for rain: ' + d.rainWhy + '.');
+}
+function skipDays(add) {
+  post('/api/skip', {hours:24, add:add}).then(function(){ showToast(add ? 'One more day' : 'Schedules skipped for 24 hours'); refresh(); }).catch(fail);
+}
+function skipStop() { post('/api/skip', {hours:0}).then(function(){ showToast('Schedules are back on'); refresh(); }).catch(fail); }
+function goRain() { showTab('weather'); $('rainTitle').scrollIntoView({behavior:'smooth'}); }
+function goKey() {
+  showTab('settings');
+  var a = $('cfgApi'), box = a.closest('details');
+  box.open = true; box.scrollIntoView({behavior:'smooth', block:'center'}); a.focus({preventScroll:true});
+}
+function pickOption(sel, v, text) {     // a value set through the API may not be in the list
+  if (![].some.call(sel.options, function(o){ return +o.value === v; })) sel.add(new Option(text, v));
+  sel.value = v;
+}
+function syncRain() {
+  var a = +$('rAhead').value;
+  $('rChanceBox').hidden = a <= 0;
+  setText($('rHint'), a < 0 ? 'A wired rain sensor still skips.' : a === 0 ? 'Skips while it is raining, and for the hour after.' :
+    a > 72 ? 'Even light rain five days out stops watering today. In hot weather, pick a shorter time or a higher chance so the garden doesn\'t dry out.' : 'Rain right now always skips too.');
+}
+function saveRain() {
+  syncRain();
+  post('/api/settings', {rainAhead:+$('rAhead').value, rainChance:+$('rChance').value}).then(function(){ showToast('Rain skip saved'); refresh(); }).catch(fail);
 }
 
 function forceWeather() {
@@ -1019,7 +1340,7 @@ function buildSchedules(list) {
     var time = String(s.hour).padStart(2,'0') + ':' + String(s.minute).padStart(2,'0');
     var len = (s.durationSec >= 60 ? Math.round(s.durationSec/60) + ' min' : s.durationSec + ' s') + (s.group !== undefined ? ' each' : '');
     var sw = '<label class="sw"><input type="checkbox"' + (s.enabled ? ' checked' : '') + ' aria-label="Schedule on" onchange="toggleSchedule(' + i + ',this.checked)"><span class="swslide"></span></label>';
-    var acts = '<button class="btn" onclick="editSchedule(' + i + ')">Edit</button><button class="btn danger" aria-label="Delete schedule" onclick="sure(this,function(){delSchedule(' + i + ')})">&#x2715;</button>';
+    var acts = '<button class="btn" onclick="editSchedule(' + i + ')">Edit</button><button class="btn danger sq" aria-label="Delete schedule" onclick="sure(this,function(){delSchedule(' + i + ')})">' + ico('x') + '</button>';
     var dim = s.enabled ? '' : ' style="opacity:.55"';
     html += '<tr><td' + dim + '>' + schedLabel(s) + '</td><td' + dim + '><span style="font-family:var(--mono)">' + time + '</span></td><td' + dim + '>' + len + '</td><td' + dim + '><div class="dchips">' + chips + '</div></td><td>' + sw + '</td><td><div class="sacts">' + acts + '</div></td></tr>';
     cards += '<div class="card" style="margin-bottom:10px">' +
@@ -1120,6 +1441,7 @@ function loadSettingsForm() {
     $('oledPins').textContent = d.sda < 0 ? 'no I²C pins set (see Outputs)'
       : 'SDA = GPIO ' + d.sda + ', SCL = GPIO ' + d.scl + ', address ' + hex(d.oledAddr);
     fillTz(d.tzRule || '', d.tzOffset);
+    pickOption($('rAhead'), d.rainAhead, 'Rain in the next ' + d.rainAhead + ' hours'); pickOption($('rChance'), d.rainChance, d.rainChance + '% or more'); syncRain();
     $('sumTz').textContent = d.tzRule ? $('cfgTz').options[$('cfgTz').selectedIndex].text : 'UTC' + (d.tzOffset < 0 ? '' : '+') + d.tzOffset;
     var m = d.mqtt;
     $('mqOn').checked = m.on; $('mqHa').checked = m.ha; $('mqHost').value = m.host; $('mqPort').value = m.port; $('mqUser').value = m.user;
@@ -1572,8 +1894,9 @@ function refresh() {
     if (d.weather) {
       currentWeather = d.weather;
       renderWeather();
+      if (d.weather.rev !== fcRev) loadForecast(d.weather.rev);
     }
-    setText(document.getElementById('wSkip'), d.rainSkip ? 'On (' + d.rainWhy.toLowerCase() + ')' : 'Off');
+    renderSkip(d);
     setText(document.getElementById('devTime'), d.time || 'not set yet');
     setText(document.getElementById('fwChip'), d.chip || '--');
     if (d.ip && document.getElementById('wIP'))
@@ -1585,9 +1908,7 @@ function refresh() {
     // Version
     if (d.version){
       var fv  = document.getElementById('fwVer');
-      var fvw = document.getElementById('fwVerW');
       if (fv)  fv.textContent  = d.version;
-      if (fvw) fvw.textContent = d.version;
     }
 
     // Sync unit toggle from device on very first poll only

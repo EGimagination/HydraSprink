@@ -1,5 +1,5 @@
 /****************************************************
-   HYDRASPRINK v0.9.0
+   HYDRASPRINK v0.10.0
    Sprinkler controller for any ESP32 board, up to 32 zones
 
    Sketch folder must contain:
@@ -7,6 +7,7 @@
      boards.h          (pin tables and board presets)
      outputs.h         (GPIO, I2C expander and 74HC595 drivers)
      watering.h        (run queue, groups, limits, master valve, wired inputs)
+     weather.h         (OpenWeatherMap, forecast, rain and manual skip)
      mqttlink.h        (MQTT and Home Assistant)
      auth.h            (PIN)
      html.h            (web UI)
@@ -32,7 +33,7 @@
 #include <ESPmDNS.h>
 #include <esp_task_wdt.h>
 
-#define FIRMWARE_VER  "0.9.0"
+#define FIRMWARE_VER  "0.10.0"
 #define USE_MQTT      1      // 0 = build without the PubSubClient library
 
 // Works with ArduinoJson v6 and v7
@@ -47,14 +48,13 @@
 #include "boards.h"
 #include "outputs.h"
 #include "watering.h"
+#include "weather.h"
 #include "auth.h"
 #include "mqttlink.h"
 #include "html.h"
 #include "html_gz.h"
 
 #define MAX_SCHEDULES 64
-#define RAIN_SKIP_MM  0.0f   // schedules are skipped when last-hour rain > this; 0.0 = skip on ANY reported rain
-#define RAIN_STALE_MS 7200000UL  // ignore a rain reading older than 2 hours (weather service unreachable)
 
 // ─────────────────────────────────────────────────
 //  OUTPUTS — set up in the web UI (Outputs tab), saved to flash.
@@ -111,35 +111,12 @@ Schedule schedules[MAX_SCHEDULES];
 int      scheduleCount = 0;
 int32_t  lastFiredMin[MAX_SCHEDULES];  // local date+minute each schedule last fired (-1 = never)
 
-// ─────────────────────────────────────────────────
-//  WEATHER (always stored in metric)
-// ─────────────────────────────────────────────────
-struct {
-  float  tempC       = 0;
-  float  humidity    = 0;
-  float  rainMm      = 0;
-  String description = "No data";
-} weather;
-
-unsigned long lastWeatherMs  = 0;
-unsigned long lastWeatherOk  = 0;      // last successful fetch
-bool          firstFetchDone = false;
-unsigned long bootMs         = 0;
-const unsigned long WEATHER_INTERVAL = 600000UL;
 unsigned long lastSecondMs = 0;
 unsigned long lastRefreshMs = 0;
 bool          apFallback   = false;    // Wi-Fi is configured but could not be reached
 bool          wifiTrying   = false;
 unsigned long lastWifiTry  = 0;
 #define WIFI_RETRY_MS 60000UL
-
-// Why schedules are being skipped right now, or "" if they are not
-String rainReason() {
-  if (rainSensorWet()) return "Rain sensor";
-  bool fresh = lastWeatherOk != 0 && millis() - lastWeatherOk < RAIN_STALE_MS;
-  return fresh && weather.rainMm > RAIN_SKIP_MM ? "Weather" : "";
-}
-bool rainActive() { return rainReason().length() > 0; }
 
 // ═════════════════════════════════════════════════
 //  SETTINGS PERSISTENCE
@@ -156,6 +133,9 @@ void loadSettings() {
   TZ_OFFSET    = prefs.getInt("tzOffset", -8);
   TZ_RULE      = prefs.getString("tzRule",  "");
   HOST_NAME    = prefs.getString("hostName", "hydrasprink");
+  rainAhead    = prefs.getInt("rainAhead", 120);
+  rainChance   = prefs.getInt("rainChance", 0);
+  skipTo       = (uint32_t)prefs.getInt("skipTo", 0);
   prefs.end();
 }
 void saveSettings() {
@@ -170,6 +150,8 @@ void saveSettings() {
   prefs.putInt("tzOffset",   TZ_OFFSET);
   prefs.putString("tzRule",  TZ_RULE);
   prefs.putString("hostName", HOST_NAME);
+  prefs.putInt("rainAhead",  rainAhead);
+  prefs.putInt("rainChance", rainChance);
   prefs.end();
 }
 void loadZoneNames() {
@@ -295,7 +277,7 @@ void draw32_zones() {
     if (n > 1) { oled->print(" +"); oled->print(n-1); }
   }
   oled->setCursor(0, 24);
-  oled->print(rainActive() ? "! Rain skip ON" : "  Rain skip off");
+  oled->print(skipActive() ? "! Schedules skipped" : rainActive() ? "! Rain skip ON" : "  Rain skip off");
 }
 void draw32_weather() {
   oled->setTextSize(1); oled->setCursor(0, 0);
@@ -341,7 +323,7 @@ void draw64_zones() {
     oled->setCursor(128 - (int)st.length()*6, 10 + row*12); oled->print(st);
   }
   oled->setCursor(0, 56);
-  oled->print(rainActive() ? "! Rain skip active" : "Rain skip: off");
+  oled->print(skipActive() ? "! Schedules skipped" : rainActive() ? "! Rain skip active" : "Rain skip: off");
 }
 void draw64_weather() {
   oled->setTextSize(1); oled->setCursor(0, 0); oled->print("-- WEATHER --");
@@ -446,7 +428,7 @@ void retryWiFi(unsigned long now) {
     Serial.println("[WiFi] Reconnected: " + WiFi.localIP().toString());
     startClock();
     startName();
-    firstFetchDone = false; bootMs = now;   // fetch weather again
+    refetchWeather(3000);
     return;
   }
   if (wifiTrying && now - lastWifiTry > 15000UL) { wifiTrying = false; WiFi.mode(WIFI_AP); }
@@ -488,36 +470,6 @@ void connectWiFi() {
 }
 
 // ═════════════════════════════════════════════════
-//  WEATHER
-// ═════════════════════════════════════════════════
-void fetchWeather() {
-  if (WiFi.status() != WL_CONNECTED || OWM_API_KEY == "") return;
-  String url = "http://api.openweathermap.org/data/2.5/weather?q="
-               + OWM_CITY + "," + OWM_COUNTRY
-               + "&appid=" + OWM_API_KEY + "&units=metric";
-  // Passing our own plain client keeps the unused HTTPS stack out of the build
-  WiFiClient client;
-  HTTPClient http;
-  http.begin(client, url); http.setTimeout(5000);
-  int code = http.GET();
-  if (code == 200) {
-    JSON_DOC(doc, 2048);
-    deserializeJson(doc, http.getStream());
-    weather.tempC       = doc["main"]["temp"]    | 0.0f;
-    weather.humidity    = doc["main"]["humidity"] | 0.0f;
-    weather.rainMm      = doc["rain"]["1h"]        | 0.0f;
-    weather.description = doc["weather"][0]["description"].as<String>();
-    lastWeatherOk = millis();
-    Serial.printf("[Weather] %.1fC  Hum:%.0f%%  Rain:%.1fmm\n",
-                  weather.tempC, weather.humidity, weather.rainMm);
-  } else {
-    Serial.printf("[Weather] HTTP error %d\n", code);
-    weather.description = "Error " + String(code);
-  }
-  http.end();
-}
-
-// ═════════════════════════════════════════════════
 //  1-SECOND UPDATES
 // ═════════════════════════════════════════════════
 void updateSchedules() {
@@ -535,10 +487,8 @@ void updateSchedules() {
       lastFiredMin[i] = minuteKey;
       const char* kind = s.zone < GROUP_BASE ? "Zone" : "Group";
       int num = s.zone % GROUP_BASE, pct = opts.season[ti.tm_mon];
-      if (rainActive()) {
-        Serial.printf("[Sched] %s %d SKIPPED: rain (%s)\n", kind, num+1, rainReason().c_str());
-        continue;
-      }
+      String why = skipReason();
+      if (why.length()) { Serial.printf("[Sched] %s %d SKIPPED: %s\n", kind, num+1, why.c_str()); continue; }
       if (pct == 0) { Serial.printf("[Sched] %s %d SKIPPED: 0%% this month\n", kind, num+1); continue; }
       int32_t sec = max(1L, (long)s.durationSec * pct / 100);
       int n = s.zone < GROUP_BASE ? runSet(1UL << num, sec, true, SRC_SCHED)
@@ -658,6 +608,7 @@ void handleStatus() {
   doc["problem"]  = hwProblem;
   doc["rainSkip"] = rainActive();
   doc["rainWhy"]  = rainReason();
+  if (skipActive()) doc["skipTo"] = clockText(skipTo, "%a %b %e, %H:%M");
   doc["rev"]      = cfgRev;             // changes when /api/options is worth reading again
   doc["mqtt"]     = mqttState();
   doc["queued"]   = jobCount;
@@ -689,6 +640,8 @@ void handleStatus() {
   JsonObject w = doc["weather"].to<JsonObject>();
   w["tempC"] = weather.tempC; w["humidity"] = weather.humidity;
   w["rainMm"] = weather.rainMm; w["description"] = weather.description;
+  w["windMs"] = weather.windMs; w["id"] = weather.id; w["night"] = weather.night;
+  w["key"] = OWM_API_KEY.length() > 0; w["error"] = wxError; w["rev"] = wxRev;   // rev: /api/forecast has news
 
   JsonArray sa = doc["schedules"].to<JsonArray>();
   for (int i = 0; i < scheduleCount; i++) putSchedule(ADD_OBJ(sa), schedules[i]);
@@ -702,6 +655,7 @@ void handleSettingsGet() {
   doc["city"]=OWM_CITY; doc["country"]=OWM_COUNTRY;
   doc["imperial"]=USE_IMPERIAL; doc["oled"]=(int)oledType; doc["tzOffset"]=TZ_OFFSET;
   doc["hostName"]=HOST_NAME; doc["pinSet"]=pinSet();
+  doc["rainAhead"]=rainAhead; doc["rainChance"]=rainChance;
   JsonObject m = doc["mqtt"].to<JsonObject>();
   m["on"]=mqttCfg.on; m["ha"]=mqttCfg.ha; m["host"]=mqttCfg.host; m["port"]=mqttCfg.port; m["user"]=mqttCfg.user;
   m["hasPass"]=mqttCfg.pass.length()>0; m["id"]="hydrasprink/"+deviceId();
@@ -763,7 +717,10 @@ void handleSettingsPost() {
     }
     applyTimezone();   // live, no reboot needed
   }
-  if (newWeather) { firstFetchDone = false; bootMs = millis() - 2500; }   // fetch in half a second
+  if (!doc["rainAhead"].isNull())  rainAhead  = constrain(doc["rainAhead"].as<int>(), -1, 120);
+  if (!doc["rainChance"].isNull()) rainChance = constrain(doc["rainChance"].as<int>(), 0, 100);
+  if (newWeather) { forgetWeather(); refetchWeather(500); }
+  updateRain();
   saveSettings();
   server.send(200, "text/plain", needRestart ? "restart" : "ok");
   if (needRestart) { Serial.println("[Settings] Rebooting..."); delay(300); ESP.restart(); }
@@ -1059,7 +1016,7 @@ void handleBackup() {
   for (int i = 0; i < scheduleCount; i++) putSchedule(ADD_OBJ(sa), schedules[i]);
   JsonObject st = doc["settings"].to<JsonObject>();
   st["city"] = OWM_CITY; st["country"] = OWM_COUNTRY; st["imperial"] = USE_IMPERIAL; st["oled"] = oledType;
-  st["tzOffset"] = TZ_OFFSET; st["tzRule"] = TZ_RULE;
+  st["tzOffset"] = TZ_OFFSET; st["tzRule"] = TZ_RULE; st["rainAhead"] = rainAhead; st["rainChance"] = rainChance;
   JsonObject m = st["mqtt"].to<JsonObject>();
   m["on"] = mqttCfg.on; m["ha"] = mqttCfg.ha; m["host"] = mqttCfg.host; m["port"] = mqttCfg.port; m["user"] = mqttCfg.user;
   server.sendHeader("Content-Disposition", "attachment; filename=hydrasprink-backup.json");
@@ -1115,6 +1072,8 @@ void handleRestore() {
   USE_IMPERIAL = st["imperial"] | USE_IMPERIAL;
   TZ_OFFSET = constrain(st["tzOffset"] | TZ_OFFSET, -12, 14);
   if (String(st["tzRule"] | "").length() < 48) TZ_RULE = st["tzRule"] | "";
+  rainAhead  = constrain(st["rainAhead"]  | rainAhead, -1, 120);      // not in backups from before 0.10.0
+  rainChance = constrain(st["rainChance"] | rainChance, 0, 100);
   saveSettings();
   mqttCfg.on = m["on"] | false; mqttCfg.ha = m["ha"] | true; mqttCfg.host = m["host"] | "";
   mqttCfg.port = constrain(m["port"] | 1883, 1, 65535); mqttCfg.user = m["user"] | "";
@@ -1158,8 +1117,22 @@ void handleI2CScan() {
 void handleWeatherPost() {
   if (WiFi.status() != WL_CONNECTED) { server.send(503, "text/plain", "Not connected to the internet"); return; }
   if (OWM_API_KEY == "")             { server.send(400, "text/plain", "Add an API key in Settings first"); return; }
-  lastWeatherMs = millis();
+  lastWeatherMs = lastForecastMs = millis();
   fetchWeather();
+  if (wxError == "") fetchForecast();
+  if (wxError != "") { sendErr(502, wxError); return; }
+  sendOk();
+}
+void handleForecastGet() {
+  JSON_DOC(doc, 8192);
+  putForecast(doc.to<JsonObject>());
+  SEND_DOC();
+}
+// {"hours":24} skips from now, {"hours":24,"add":true} adds a day, {"hours":0} goes back to normal
+void handleSkipPost() {
+  READ_BODY(256);
+  int hours = constrain(doc["hours"] | 24, 0, 720);
+  if (!setSkip(hours, doc["add"] | false)) { sendErr(503, "The clock is not set yet. It needs the internet."); return; }
   sendOk();
 }
 
@@ -1261,6 +1234,8 @@ void setup() {
   server.on("/api/board",    HTTP_POST, locked(handleBoardPost));
   server.on("/api/i2c",      HTTP_GET,  locked(handleI2CScan));
   server.on("/api/weather",  HTTP_POST, locked(handleWeatherPost));
+  server.on("/api/forecast", HTTP_GET,  locked(handleForecastGet));
+  server.on("/api/skip",     HTTP_POST, locked(handleSkipPost));
   server.on("/api/backup",   HTTP_GET,  locked(handleBackup));
   server.on("/api/restore",  HTTP_POST, locked(handleRestore));
   server.on("/api/ota",      HTTP_POST, handleOTAFinish, handleOTAUpload);   // checks the PIN itself
@@ -1288,6 +1263,7 @@ void loop() {
       lastSecondMs += 1000;
       wateringTick();
     }
+    updateRain();
     updateSchedules();
     retryWiFi(now);
   }
@@ -1298,15 +1274,7 @@ void loop() {
   }
   mqttLoop(now);
 
-  if (!firstFetchDone && (now - bootMs) > 3000UL) {
-    firstFetchDone = true; lastWeatherMs = now;
-    fetchWeather();
-  }
-
-  if (firstFetchDone && (now - lastWeatherMs) > WEATHER_INTERVAL) {
-    lastWeatherMs = now;
-    fetchWeather();
-  }
+  weatherLoop(now);
 
   // OLED cycle
   if (oled && (now - lastScreenMs) > SCREEN_MS) {
